@@ -1,0 +1,12 @@
+{
+  "name": "ailo-cloud-chat-agent",
+  "version": "6.1.0",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "build": "node scripts/build.js",
+    "check": "node scripts/build.js --check",
+    "test": "node --test test/*.test.js"
+  },
+  "devDependencies": { "acorn": "8.19.2", "terser": "5.39.0" }
+}

@@ -1,0 +1,32 @@
+const test=require('node:test'),assert=require('node:assert/strict')
+const connect=require('../cloud-agent-portable')
+const {lab}=require('./work-cases')
+const project='sample',task='item0',thread='review',q='지난번에 어디까지 했지?'
+for(const focus of [{project,task},{project,thread}])test('first question in one resume, '+Object.keys(focus)[1],async()=>{
+  const x=await lab([{goal:'test',status:'active',next:'A'}],project,'partitioned')
+  const {io,folder}=x,api=io.connector()
+  const t=await x.run({op:'boot',project,task})
+  const pin=await x.write({op:'pin',project,task,thread,guard:t.guard,data:{quote:'test'}})
+  const cost=()=>io.stats.pages+io.stats.metas+io.stats.reads.length
+  const start=cost(),direct=await connect.workspace(connect(api,folder),focus)(q)
+  const before=cost(),session=await connect.start(api,folder,focus,q)
+  assert.equal(cost()-before,before-start)
+  assert.ok(cost()-before<=(focus.task?9:15))
+  assert.deepEqual(session.turn,direct)
+  assert.equal(session.turn.authority,false)
+  assert.equal(session.next,'A')
+  const update=await x.write({op:'saveLinked',project,thread,task,guard:pin.guard,data:{next:'B'}})
+  assert.equal((await session.ask(q)).next,'B')
+  await x.write({op:'save',project,task,guard:update.guard,data:{next:'C'}})
+  if(focus.thread)await assert.rejects(session.ask(q),/STALE_CONTEXT/)
+  else assert.equal((await session.ask(q)).next,'C')
+})
+test('first turn respects approval, blocks empty requests and never writes',async()=>{
+  const {io,folder}=await lab([{goal:'test',status:'active',next:'A'}],project)
+  const api=io.connector(),n=io.counter
+  const a=await connect.start(api,folder,{project,task},'다음 할 일은 “B”로 저장해 줘.')
+  assert.ok(a.turn.draft)
+  assert.equal(a.next,'A')
+  await assert.rejects(connect.start(api,folder,{project,task},''),/BAD_WORK_TEXT/)
+  assert.equal(io.counter,n)
+})

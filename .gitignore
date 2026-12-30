@@ -1,0 +1,12 @@
+.env
+.env.*
+.credentials*
+node_modules/
+*.zip
+*.log
+*.local.*
+CCA1.*
+memory/
+private/
+credentials*.json
+token*.json
